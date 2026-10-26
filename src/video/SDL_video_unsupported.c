@@ -59,7 +59,7 @@ int SDL_GetDirect3D9AdapterIndex(SDL_DisplayID displayID)
     return -1;
 }
 
-#elif defined(SDL_PLATFORM_XBOXONE) || defined(SDL_PLATFORM_XBOXSERIES)
+#elif defined(SDL_PLATFORM_XBOXONE) || defined(SDL_PLATFORM_XBOXSERIES) || defined(__NT31_SDK__)
 
 int SDL_GetDirect3D9AdapterIndex(SDL_DisplayID displayID)
 {

@@ -698,7 +698,7 @@ void WIN_VideoQuit(SDL_VideoDevice *_this)
     }
 }
 
-#if !defined(SDL_PLATFORM_XBOXONE) && !defined(SDL_PLATFORM_XBOXSERIES)
+#if !defined(SDL_PLATFORM_XBOXONE) && !defined(SDL_PLATFORM_XBOXSERIES) && !defined(__NT31_SDK__)
 #define D3D_DEBUG_INFO
 #include <d3d9.h>
 
@@ -798,7 +798,7 @@ int SDL_GetDirect3D9AdapterIndex(SDL_DisplayID displayID)
         return adapterIndex;
     }
 }
-#endif // !defined(SDL_PLATFORM_XBOXONE) && !defined(SDL_PLATFORM_XBOXSERIES)
+#endif // !defined(SDL_PLATFORM_XBOXONE) && !defined(SDL_PLATFORM_XBOXSERIES) && !defined(__NT31_SDK__)
 
 bool SDL_GetDXGIOutputInfo(SDL_DisplayID displayID, int *adapterIndex, int *outputIndex)
 {

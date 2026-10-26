@@ -362,6 +362,7 @@ dep_option(SDL_COCOA               "Use Cocoa video driver" ON "APPLE" OFF)
 dep_option(SDL_DIRECTX             "Use DirectX for Windows audio/video" ON "SDL_AUDIO OR SDL_VIDEO;WINDOWS" OFF)
 dep_option(SDL_XINPUT              "Use Xinput for Windows" ON "WINDOWS" OFF)
 dep_option(SDL_WASAPI              "Use the Windows WASAPI audio driver" ON "WINDOWS;SDL_AUDIO" OFF)
+dep_option(SDL_WINMM               "Use the Windows waveOut audio driver (Windows NT 3.x)" OFF "WINDOWS;SDL_AUDIO" OFF)
 dep_option(SDL_RENDER_D3D          "Enable the Direct3D 9 render driver" ON "SDL_RENDER;SDL_DIRECTX" OFF)
 dep_option(SDL_RENDER_D3D11        "Enable the Direct3D 11 render driver" ON "SDL_RENDER;SDL_DIRECTX" OFF)
 dep_option(SDL_RENDER_D3D12        "Enable the Direct3D 12 render driver" ON "SDL_RENDER;SDL_DIRECTX" OFF)
@@ -2313,6 +2314,15 @@ elseif(WINDOWS)
       set(HAVE_SDL_AUDIO TRUE)
     endif()
 
+    if(SDL_WINMM)
+      set(SDL_AUDIO_DRIVER_WINMM 1)
+      sdl_glob_sources(
+        "${SDL3_SOURCE_DIR}/src/audio/winmm/*.c"
+        "${SDL3_SOURCE_DIR}/src/audio/winmm/*.h"
+      )
+      set(HAVE_SDL_AUDIO TRUE)
+    endif()
+
     if(SDL_WASAPI AND HAVE_AUDIOCLIENT_H AND HAVE_MMDEVICEAPI_H)
       set(SDL_AUDIO_DRIVER_WASAPI 1)
       set(HAVE_WASAPI TRUE)
@@ -2455,7 +2465,9 @@ elseif(WINDOWS)
     CheckHIDAPI()
   endif()
 
-  if(SDL_JOYSTICK)
+  # The raw input driver needs DirectInput or XInput; without them (an SDK
+  # of Windows NT 3.x) SDL has the dummy drivers.
+  if(SDL_JOYSTICK AND (HAVE_DINPUT_H OR HAVE_XINPUT_H))
     sdl_glob_sources(
       "${SDL3_SOURCE_DIR}/src/joystick/windows/*.c"
       "${SDL3_SOURCE_DIR}/src/joystick/windows/*.h"
