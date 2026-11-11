@@ -42,6 +42,12 @@ bool WIN_CreateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window, SDL
     if (data->hbm) {
         DeleteObject(data->hbm);
     }
+#ifdef __NT31_SDK__
+    SDL_free(data->frame_pixels);
+    SDL_free(data->frame_info);
+    SDL_free(data->frame_rows);
+    data->frame_pixels = data->frame_info = data->frame_rows = NULL;
+#endif
 
     // Find out the format of the screen
     size = sizeof(BITMAPINFOHEADER) + 256 * sizeof(RGBQUAD);
@@ -97,6 +103,26 @@ bool WIN_CreateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window, SDL
 
     data->mdc = CreateCompatibleDC(data->hdc);
     data->hbm = CreateDIBSection(data->hdc, info, DIB_RGB_COLORS, pixels, NULL, 0);
+#ifdef __NT31_SDK__
+    if (!data->hbm) {
+        // Windows NT 3.1 has no DIB sections: the pixels stay in memory, and
+        // SetDIBitsToDevice copies them to the window, rows bottom-up.
+        DeleteDC(data->mdc);
+        data->mdc = NULL;
+        data->frame_pixels = SDL_malloc(info->bmiHeader.biSizeImage);
+        data->frame_rows = SDL_malloc(info->bmiHeader.biSizeImage);
+        data->frame_info = (LPBITMAPINFO)SDL_malloc(size);
+        if (!data->frame_pixels || !data->frame_rows || !data->frame_info) {
+            SDL_small_free(info, isstack);
+            return false;
+        }
+        SDL_memcpy(data->frame_info, info, size);
+        data->frame_info->bmiHeader.biHeight = h;
+        *pixels = data->frame_pixels;
+        SDL_small_free(info, isstack);
+        return true;
+    }
+#endif
     SDL_small_free(info, isstack);
 
     if (!data->hbm) {
@@ -112,6 +138,23 @@ bool WIN_UpdateWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window, con
     SDL_WindowData *data = window->internal;
     int i;
 
+#ifdef __NT31_SDK__
+    if (data->frame_pixels) {
+        int h = data->frame_info->bmiHeader.biHeight;
+        size_t pitch = data->frame_info->bmiHeader.biSizeImage / h;
+
+        for (i = 0; i < h; ++i) {
+            SDL_memcpy((Uint8 *)data->frame_rows + (h - 1 - i) * pitch,
+                       (Uint8 *)data->frame_pixels + i * pitch, pitch);
+        }
+        for (i = 0; i < numrects; ++i) {
+            SetDIBitsToDevice(data->hdc, rects[i].x, rects[i].y, rects[i].w, rects[i].h,
+                              rects[i].x, h - rects[i].y - rects[i].h, 0, h,
+                              data->frame_rows, data->frame_info, DIB_RGB_COLORS);
+        }
+        return true;
+    }
+#endif
     for (i = 0; i < numrects; ++i) {
         BitBlt(data->hdc, rects[i].x, rects[i].y, rects[i].w, rects[i].h,
                data->mdc, rects[i].x, rects[i].y, SRCCOPY);
@@ -136,6 +179,12 @@ void WIN_DestroyWindowFramebuffer(SDL_VideoDevice *_this, SDL_Window *window)
         DeleteObject(data->hbm);
         data->hbm = NULL;
     }
+#ifdef __NT31_SDK__
+    SDL_free(data->frame_pixels);
+    SDL_free(data->frame_info);
+    SDL_free(data->frame_rows);
+    data->frame_pixels = data->frame_info = data->frame_rows = NULL;
+#endif
 }
 
 #endif // SDL_VIDEO_DRIVER_WINDOWS

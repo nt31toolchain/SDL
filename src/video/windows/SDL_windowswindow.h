@@ -68,6 +68,11 @@ struct SDL_WindowData
     HDC mdc;
     HINSTANCE hinstance;
     HBITMAP hbm;
+#ifdef __NT31_SDK__
+    void *frame_pixels;       // framebuffer without a DIB section
+    LPBITMAPINFO frame_info;
+    void *frame_rows;         // its rows bottom-up, for SetDIBitsToDevice
+#endif
     HICON hicon;
     WNDPROC wndproc;
     HHOOK keyboard_hook;
